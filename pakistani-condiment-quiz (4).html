@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>What's up, chutney?</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --saffron: #F4A024;
+    --chili:   #C0392B;
+    --green:   #2E7D32;
+    --cream:   #FFF8ED;
+    --brown:   #5D3A1A;
+    --text:    #2C1A0E;
+    --muted:   #9E7B5A;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background-color:#FFF3DC; color:var(--text); font-family:'Nunito',sans-serif; min-height:100vh; overflow-x:hidden; }
+
+  .bg-scene { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
+  .bg-scene::before { content:''; position:absolute; inset:0; background-image: radial-gradient(circle at 20% 30%, rgba(244,160,36,0.18) 0%, transparent 45%), radial-gradient(circle at 80% 70%, rgba(192,57,43,0.13) 0%, transparent 45%), radial-gradient(circle at 60% 10%, rgba(46,125,50,0.10) 0%, transparent 35%); }
+  .bff-wrap { position:absolute; bottom:0; left:0; right:0; height:260px; display:flex; align-items:flex-end; justify-content:center; }
+  .char { display:flex; flex-direction:column; align-items:center; animation:float 3s ease-in-out infinite; }
+  .char.samosa { animation-delay:0.5s; }
+  .bff-label { position:absolute; bottom:120px; left:50%; transform:translateX(-50%); background:#fff; border:2px solid var(--saffron); border-radius:99px; padding:4px 14px; font-size:0.72rem; font-weight:800; color:var(--brown); letter-spacing:1px; white-space:nowrap; box-shadow:0 2px 10px rgba(244,160,36,0.2); }
+  .deco { position:absolute; font-size:1.4rem; opacity:0.15; animation:spin 12s linear infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-12px);} }
+  @keyframes spin  { from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+
+  .page { position:relative; z-index:1; min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:0 16px 300px; }
+
+  #cover { width:100%; max-width:560px; text-align:center; padding-top:52px; animation:fadeDown 0.7s ease both; }
+  .cover-eyebrow { display:inline-block; background:var(--chili); color:#fff; font-size:0.7rem; font-weight:800; letter-spacing:3px; text-transform:uppercase; padding:5px 16px; border-radius:99px; margin-bottom:18px; }
+  .cover-title { font-family:'Playfair Display',serif; font-size:clamp(2.6rem,9vw,4.4rem); font-weight:900; color:var(--brown); line-height:1.05; margin-bottom:8px; }
+  .cover-title .comma { color:var(--chili); }
+  .cover-title .word  { color:var(--saffron); font-style:italic; }
+  .cover-sub { font-family:'Playfair Display',serif; font-size:clamp(1rem,3vw,1.3rem); font-weight:700; font-style:italic; color:var(--brown); opacity:0.75; margin-bottom:6px; }
+  .cover-by { font-size:0.8rem; font-weight:700; color:var(--muted); letter-spacing:1px; margin-bottom:36px; }
+  .btn-start { display:inline-block; padding:15px 44px; background:linear-gradient(135deg,var(--saffron),var(--chili)); color:#fff; font-family:'Nunito',sans-serif; font-weight:800; font-size:1rem; border:none; border-radius:14px; cursor:pointer; box-shadow:0 6px 24px rgba(192,57,43,0.3); transition:all 0.2s; }
+  .btn-start:hover { transform:translateY(-3px); box-shadow:0 10px 30px rgba(192,57,43,0.35); }
+
+  #quiz { display:none; width:100%; max-width:580px; padding-top:44px; }
+  .progress-wrap { margin-bottom:24px; }
+  .progress-label { display:flex; justify-content:space-between; font-size:0.75rem; font-weight:800; color:var(--muted); margin-bottom:7px; }
+  .progress-bar { height:7px; background:rgba(93,58,26,0.1); border-radius:99px; overflow:hidden; }
+  .progress-fill { height:100%; background:linear-gradient(90deg,var(--saffron),var(--chili)); border-radius:99px; transition:width 0.4s cubic-bezier(0.4,0,0.2,1); }
+  .card { background:#fff; border-radius:20px; padding:30px 26px 24px; box-shadow:0 4px 40px rgba(93,58,26,0.11); animation:fadeUp 0.4s ease both; }
+  .q-number { font-size:0.7rem; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:var(--saffron); margin-bottom:9px; }
+  .q-text { font-family:'Playfair Display',serif; font-size:clamp(1.05rem,3vw,1.3rem); font-weight:700; color:var(--brown); line-height:1.45; margin-bottom:22px; }
+  .options { display:flex; flex-direction:column; gap:9px; }
+  .option { display:flex; align-items:center; gap:13px; padding:13px 16px; border:2px solid rgba(93,58,26,0.1); border-radius:12px; cursor:pointer; background:#FFFAF3; font-size:0.92rem; font-weight:600; color:var(--text); text-align:left; width:100%; transition:all 0.18s; }
+  .option:hover { border-color:var(--saffron); background:rgba(244,160,36,0.07); transform:translateX(3px); }
+  .option.selected { border-color:var(--chili); background:rgba(192,57,43,0.06); }
+  .option-letter { flex-shrink:0; width:28px; height:28px; border-radius:7px; background:rgba(93,58,26,0.07); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.75rem; color:var(--muted); transition:all 0.18s; }
+  .option.selected .option-letter { background:var(--chili); color:#fff; }
+  .nav { display:flex; justify-content:flex-end; margin-top:22px; }
+  .btn-next { padding:11px 26px; background:linear-gradient(135deg,var(--saffron),var(--chili)); color:#fff; border:none; border-radius:10px; font-family:'Nunito',sans-serif; font-weight:800; font-size:0.92rem; cursor:pointer; transition:all 0.2s; box-shadow:0 4px 14px rgba(192,57,43,0.22); }
+  .btn-next:hover { transform:translateY(-2px); }
+  .btn-next:disabled { opacity:0.3; cursor:not-allowed; transform:none; }
+
+  #drumroll { display:none; width:100%; max-width:480px; padding-top:80px; text-align:center; animation:fadeUp 0.5s ease both; }
+  .drumroll-emoji { font-size:4rem; display:block; margin-bottom:20px; animation:shake 0.4s infinite; }
+  .drumroll-text { font-family:'Playfair Display',serif; font-size:1.6rem; font-weight:900; color:var(--brown); margin-bottom:10px; }
+  .drumroll-sub { font-size:0.9rem; color:var(--muted); font-weight:600; }
+  @keyframes shake { 0%,100%{transform:rotate(-6deg) scale(1.05);} 50%{transform:rotate(6deg) scale(1.05);} }
+
+  #result { display:none; width:100%; max-width:560px; padding-top:44px; animation:popIn 0.6s cubic-bezier(0.34,1.56,0.64,1) both; }
+  .result-card { background:#fff; border-radius:24px; overflow:hidden; box-shadow:0 10px 60px rgba(93,58,26,0.16); }
+  .result-banner { padding:36px 28px 28px; text-align:center; }
+  .result-emoji-big { font-size:4.5rem; display:block; margin-bottom:14px; animation:bounce 0.8s 0.2s cubic-bezier(0.34,1.56,0.64,1) both; }
+  .result-name { font-family:'Playfair Display',serif; font-size:clamp(1.8rem,5vw,2.4rem); font-weight:900; margin-bottom:4px; line-height:1.1; }
+  .result-urdu { font-size:1rem; font-weight:600; opacity:0.75; }
+
+  .result-body { padding:26px 28px 28px; }
+  .result-desc { font-size:0.97rem; line-height:1.75; color:var(--text); margin-bottom:18px; }
+  .traits { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:22px; }
+  .trait { padding:5px 14px; border-radius:99px; font-size:0.78rem; font-weight:800; border-width:2px; border-style:solid; }
+
+  .share-section { background:#FFF8ED; border-radius:12px; padding:16px 18px; margin-bottom:16px; border:1.5px solid rgba(244,160,36,0.3); }
+  .share-label { font-size:0.7rem; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+  .share-text { font-size:0.88rem; line-height:1.6; color:var(--brown); font-weight:700; font-style:italic; }
+
+  .share-btns { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px; }
+  .btn-share { flex:1; min-width:120px; padding:11px 16px; border-radius:10px; border:none; font-family:'Nunito',sans-serif; font-weight:800; font-size:0.85rem; cursor:pointer; transition:all 0.2s; }
+  .btn-copy { background:#FFF8ED; border:2px solid rgba(93,58,26,0.15); color:var(--brown); }
+  .btn-copy:hover { border-color:var(--brown); }
+  .btn-retake { background:linear-gradient(135deg,var(--saffron),var(--chili)); color:#fff; box-shadow:0 3px 14px rgba(192,57,43,0.22); }
+  .btn-retake:hover { transform:translateY(-1px); }
+  .copied-msg { font-size:0.8rem; color:var(--green); font-weight:800; display:none; margin-top:8px; }
+
+  .mwaha-footer { text-align:center; border-top:1px solid rgba(93,58,26,0.08); padding-top:18px; font-size:0.82rem; font-style:italic; color:var(--muted); font-weight:700; }
+  .mwaha-footer span { color:var(--chili); }
+
+  @keyframes fadeDown { from{opacity:0;transform:translateY(-18px);} to{opacity:1;transform:translateY(0);} }
+  @keyframes fadeUp   { from{opacity:0;transform:translateY(16px);}  to{opacity:1;transform:translateY(0);} }
+  @keyframes popIn    { from{opacity:0;transform:scale(0.9);}        to{opacity:1;transform:scale(1);}    }
+  @keyframes bounce   { 0%{transform:scale(0) rotate(-10deg);} 60%{transform:scale(1.12) rotate(4deg);} 80%{transform:scale(0.96) rotate(-2deg);} 100%{transform:scale(1) rotate(0);} }
+</style>
+</head>
+<body>
+
+<div class="bg-scene">
+  <span class="deco" style="top:8%;left:5%;animation-duration:15s">🌶️</span>
+  <span class="deco" style="top:15%;right:7%;animation-duration:11s;animation-direction:reverse">🥭</span>
+  <span class="deco" style="top:40%;left:3%;animation-duration:18s">✨</span>
+  <span class="deco" style="top:50%;right:4%;animation-duration:13s;animation-direction:reverse">🌿</span>
+  <span class="deco" style="top:70%;left:8%;animation-duration:10s">🍋</span>
+  <div class="bff-wrap">
+    <div class="char chutney">
+      <svg width="110" height="150" viewBox="0 0 110 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="28" y="18" width="54" height="16" rx="6" fill="#C0392B"/>
+        <rect x="24" y="28" width="62" height="8" rx="3" fill="#A93226"/>
+        <rect x="20" y="36" width="70" height="80" rx="12" fill="#F4A024"/>
+        <rect x="24" y="55" width="62" height="57" rx="8" fill="#E65100"/>
+        <rect x="28" y="40" width="10" height="30" rx="5" fill="rgba(255,255,255,0.25)"/>
+        <rect x="30" y="62" width="50" height="32" rx="6" fill="#fff" opacity="0.9"/>
+        <text x="55" y="76" text-anchor="middle" font-family="serif" font-size="7" font-weight="bold" fill="#C0392B">SPICY</text>
+        <text x="55" y="86" text-anchor="middle" font-family="serif" font-size="7" font-weight="bold" fill="#E65100">MANGO</text>
+        <text x="55" y="96" text-anchor="middle" font-family="serif" font-size="6" fill="#5D3A1A">CHUTNEY</text>
+        <circle cx="43" cy="108" r="3" fill="#fff" opacity="0.9"/>
+        <circle cx="67" cy="108" r="3" fill="#fff" opacity="0.9"/>
+        <path d="M46 115 Q55 122 64 115" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.9"/>
+        <circle cx="38" cy="112" r="4" fill="#ff9999" opacity="0.4"/>
+        <circle cx="72" cy="112" r="4" fill="#ff9999" opacity="0.4"/>
+        <path d="M20 75 Q8 65 12 55" stroke="#F4A024" stroke-width="6" stroke-linecap="round" fill="none"/>
+        <path d="M90 75 Q102 65 98 55" stroke="#F4A024" stroke-width="6" stroke-linecap="round" fill="none"/>
+      </svg>
+    </div>
+    <div class="bff-label">🤝 BFFs forever</div>
+    <div class="char samosa">
+      <svg width="120" height="130" viewBox="0 0 120 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M60 15 L105 105 Q60 125 15 105 Z" fill="#D4A017"/>
+        <path d="M60 15 L60 115" stroke="rgba(93,58,26,0.15)" stroke-width="1.5"/>
+        <path d="M37 60 Q60 50 83 60" stroke="rgba(93,58,26,0.12)" stroke-width="1" fill="none"/>
+        <path d="M28 80 Q60 68 92 80" stroke="rgba(93,58,26,0.12)" stroke-width="1" fill="none"/>
+        <path d="M60 15 L105 105 Q60 125 15 105 Z" stroke="#B8860B" stroke-width="2.5" fill="none"/>
+        <circle cx="47" cy="80" r="3.5" fill="#5D3A1A"/>
+        <circle cx="73" cy="80" r="3.5" fill="#5D3A1A"/>
+        <path d="M50 92 Q60 100 70 92" stroke="#5D3A1A" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+        <circle cx="40" cy="87" r="5" fill="#ff9999" opacity="0.35"/>
+        <circle cx="80" cy="87" r="5" fill="#ff9999" opacity="0.35"/>
+        <path d="M25 90 Q12 78 16 68" stroke="#D4A017" stroke-width="5" stroke-linecap="round" fill="none"/>
+        <path d="M95 90 Q108 78 104 68" stroke="#D4A017" stroke-width="5" stroke-linecap="round" fill="none"/>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+
+  <div id="cover">
+    <div class="cover-eyebrow">A personality quiz</div>
+    <div class="cover-title">What's up<span class="comma">,</span><br><span class="word">chutney?</span></div>
+    <div class="cover-sub">Which Pakistani Condiment Are You?</div>
+    <div class="cover-by">by Ayesha Malik</div>
+    <button class="btn-start" onclick="startQuiz()">Find out 🌶️</button>
+  </div>
+
+  <div id="quiz">
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span id="q-label">Question 1 of 8</span>
+        <span id="q-pct">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    </div>
+    <div class="card" id="q-card">
+      <div class="q-number" id="q-num">Question 1</div>
+      <div class="q-text" id="q-text"></div>
+      <div class="options" id="options"></div>
+      <div class="nav"><button class="btn-next" id="next-btn" disabled onclick="nextQuestion()">Next →</button></div>
+    </div>
+  </div>
+
+  <div id="drumroll">
+    <span class="drumroll-emoji">🥁</span>
+    <div class="drumroll-text">The chutneys are consulting amongst themselves...</div>
+    <div class="drumroll-sub">This may take a moment. They have opinions.</div>
+  </div>
+
+  <div id="result">
+    <div class="result-card">
+      <div class="result-banner" id="result-banner">
+        <span class="result-emoji-big" id="result-emoji"></span>
+        <div class="result-name" id="result-name"></div>
+        <div class="result-urdu" id="result-urdu"></div>
+      </div>
+      <div class="result-body">
+        <p class="result-desc" id="result-desc"></p>
+        <div class="traits" id="result-traits"></div>
+        <div class="share-section">
+          <div class="share-label">📤 Share with the family</div>
+          <div class="share-text" id="share-text"></div>
+        </div>
+        <div class="share-btns">
+          <button class="btn-share btn-copy" onclick="copyResult()">📋 Copy to share</button>
+          <button class="btn-share btn-retake" onclick="retake()">🔄 Play again</button>
+        </div>
+        <div class="copied-msg" id="copied-msg">✓ Copied! Send it to everyone.</div>
+        <div class="mwaha-footer">
+          but let's be honest — the only chutney that truly matters is <span>Spicy Mango Chutney 😈</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const questions = [
+  {
+    text: "It's Ramadan and it's 3 minutes to iftaar. The samosas are not ready. You:",
+    options: [
+      "Stand over the fryer staring at the oil, willing it to heat faster",
+      "Accept it. Date and water is sunnah anyway. You are at peace.",
+      "Blame whoever was supposed to start them an hour ago — loudly",
+      "Already had a backup plan. The fruit chaat has been ready since 4pm."
+    ]
+  },
+  {
+    text: "There's a power cut in the middle of dinner. You:",
+    options: [
+      "Continue eating in total darkness. The biryani does not stop for load shedding.",
+      "Find candles, set the table nicely — might as well make it an event",
+      "Fire up the generator. We are a prepared household.",
+      "Go eat on the roof. Suddenly this is the best meal of the week."
+    ]
+  },
+  {
+    text: "Your parents call. The call lasts:",
+    options: [
+      "4 minutes. They said what they needed to say. Efficient.",
+      "45 minutes and you're not sure how it started or when it will end",
+      "2 hours. Every relative got put on the phone. All of them.",
+      "Until your phone dies, which you allowed to happen on purpose"
+    ]
+  },
+  {
+    text: "It's Chand Raat. You are:",
+    options: [
+      "Already at the bazaar at 10pm, elbow deep in bangle selections",
+      "Staying home — you prepared three days ago like a sensible person",
+      "Watching everyone else rush around while eating a chaat",
+      "Running a mehendi operation for six cousins simultaneously"
+    ]
+  },
+  {
+    text: "Someone who has never tried Pakistani food asks you where to start. You:",
+    options: [
+      "Give them a full 10-minute breakdown with rankings and regional context",
+      "Just say 'biryani' and walk away. Let it speak for itself.",
+      "Take them personally to the best place. You cannot trust this to chance.",
+      "Make them something yourself. This is a responsibility you take seriously."
+    ]
+  },
+  {
+    text: "You're at a dawat and the host asks if you want more food. You:",
+    options: [
+      "Say no the first time, yes the second time. This is the law.",
+      "Say yes immediately. There is no time for false modesty.",
+      "Politely decline but hold your plate slightly closer to the serving dish",
+      "Ask what's for dessert first, then decide"
+    ]
+  },
+  {
+    text: "The 1992 Cricket World Cup. Pakistan wins. You were not alive. And yet:",
+    options: [
+      "You feel it in your bones. You have seen the clips 400 times.",
+      "You bring it up at least once a week. It is relevant to everything.",
+      "You own a framed photo of Imran Khan lifting the trophy. It is displayed.",
+      "You just smile. Some victories belong to all of us across time."
+    ]
+  },
+];
+
+const condiments = {
+  raita: {
+    name: "Raita", urdu: "رائتہ", emoji: "🥛",
+    color: "#2E7D32", bg: "linear-gradient(135deg,#2E7D32,#558B2F)",
+    desc: "You are everyone's safe place. Cool, calm, and steady — when things get chaotic (and they always do), people reach for you instinctively. You don't demand the spotlight but you are absolutely essential. No biryani is complete without you, and honestly, neither is any gathering.",
+    traits: ["Calming", "Reliable", "Cool under pressure", "Essential"],
+    share: "I took Ayesha Malik's 'What's up, chutney?' quiz and I'm Raita 🥛 — come find out which Pakistani condiment YOU are!"
+  },
+  imli: {
+    name: "Imli Chutney", urdu: "املی کی چٹنی", emoji: "🤎",
+    color: "#8B4513", bg: "linear-gradient(135deg,#8B4513,#C0602A)",
+    desc: "Sweet, tangy, and a little unpredictable — people never quite know what to expect from you, but they always come back for more. You balance warmth with wit perfectly and you make everything better just by being there.",
+    traits: ["Sweet & sour", "Witty", "Warm", "Memorable"],
+    share: "I took Ayesha Malik's 'What's up, chutney?' quiz and I'm Imli Chutney 🤎 — come find out which Pakistani condiment YOU are!"
+  },
+  pudina: {
+    name: "Pudina Chutney", urdu: "پودینے کی چٹنی", emoji: "🌿",
+    color: "#00796B", bg: "linear-gradient(135deg,#004D40,#00796B)",
+    desc: "Fresh, bright, and quietly charming. You don't need to be the loudest in the room — your presence is felt the moment you arrive. You have a natural lightness that people are drawn to and you always elevate whatever situation you walk into.",
+    traits: ["Fresh", "Charming", "Effortless", "Elevating"],
+    share: "I took Ayesha Malik's 'What's up, chutney?' quiz and I'm Pudina Chutney 🌿 — come find out which Pakistani condiment YOU are!"
+  },
+  hari: {
+    name: "Hari Mirch Chutney", urdu: "ہری مرچ کی چٹنی", emoji: "🌶️",
+    color: "#1B5E20", bg: "linear-gradient(135deg,#1B5E20,#2E7D32)",
+    desc: "Bold, vibrant, and not for the faint-hearted. You know exactly who you are and you don't dim yourself for anyone. You can be intense — but life is genuinely dull without you in it. You push people out of their comfort zones and that is a gift.",
+    traits: ["Bold", "Unapologetic", "Fierce", "Unforgettable"],
+    share: "I took Ayesha Malik's 'What's up, chutney?' quiz and I'm Hari Mirch Chutney 🌶️ — come find out which Pakistani condiment YOU are!"
+  },
+  achaar: {
+    name: "Mango Achaar", urdu: "آم کا اچار", emoji: "🥭",
+    color: "#E65100", bg: "linear-gradient(135deg,#E65100,#F57F17)",
+    desc: "Aged, complex, and full of character. You are the kind of person who gets better with time and everyone who truly knows you understands your depth. One encounter with you and the whole energy of a room changes.",
+    traits: ["Complex", "Aged to perfection", "Intense", "Layered"],
+    share: "I took Ayesha Malik's 'What's up, chutney?' quiz and I'm Mango Achaar 🥭 — come find out which Pakistani condiment YOU are!"
+  },
+  ketchup: {
+    name: "Tomato Ketchup", urdu: "ٹماٹو کیچپ", emoji: "🍅",
+    color: "#C0392B", bg: "linear-gradient(135deg,#C0392B,#E74C3C)",
+    desc: "Universally beloved and that is a genuine superpower. You go with everything, you make everyone comfortable, and you never take things too seriously. Some people call it basic. You call it accessible. You get the last laugh every time.",
+    traits: ["Universally loved", "Easy-going", "Adaptable", "Zero drama"],
+    share: "I took Ayesha Malik's 'What's up, chutney?' quiz and I'm Tomato Ketchup 🍅 — come find out which Pakistani condiment YOU are!"
+  },
+  zeera: {
+    name: "Zeera Achar", urdu: "زیرے کا اچار", emoji: "🫙",
+    color: "#5D4037", bg: "linear-gradient(135deg,#4E342E,#795548)",
+    desc: "Disciplined, earthy, and deeply dependable. You are the person who shows up, does the work, and makes everything run properly without needing applause. People might overlook you at first — but once they realise what you bring, they cannot go without you.",
+    traits: ["Dependable", "Grounding", "Underrated", "Quietly essential"],
+    share: "I took Ayesha Malik's 'What's up, chutney?' quiz and I'm Zeera Achar 🫙 — come find out which Pakistani condiment YOU are!"
+  }
+};
+
+const scoreMap = [
+  ["hari", "raita", "imli", "zeera"],
+  ["achaar", "pudina", "zeera", "imli"],
+  ["zeera", "imli", "hari", "raita"],
+  ["hari", "zeera", "ketchup", "achaar"],
+  ["zeera", "ketchup", "hari", "achaar"],
+  ["raita", "hari", "imli", "ketchup"],
+  ["pudina", "hari", "achaar", "raita"]
+];
+
+let current = 0;
+let selected = null;
+let scores = {};
+Object.keys(condiments).forEach(k => scores[k] = 0);
+
+function startQuiz() {
+  document.getElementById('cover').style.display = 'none';
+  document.getElementById('quiz').style.display = 'block';
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  const total = questions.length;
+  document.getElementById('q-num').textContent = `Question ${current + 1}`;
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('q-label').textContent = `Question ${current + 1} of ${total}`;
+  const pct = Math.round((current / total) * 100);
+  document.getElementById('q-pct').textContent = pct + '%';
+  document.getElementById('progress-fill').style.width = pct + '%';
+  selected = null;
+
+  const isSingle = q.single === true;
+  document.getElementById('next-btn').disabled = !isSingle;
+  document.getElementById('next-btn').textContent = current === total - 1 ? 'See my result ✨' : 'Next →';
+  if (isSingle) selected = 0;
+
+  const letters = ['A','B','C','D'];
+  const container = document.getElementById('options');
+  container.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option' + (isSingle ? ' selected' : '');
+    btn.innerHTML = `<span class="option-letter">${isSingle ? '✓' : letters[i]}</span>${opt}`;
+    if (!isSingle) {
+      btn.onclick = () => {
+        document.querySelectorAll('.option').forEach((el,idx) => el.classList.toggle('selected', idx===i));
+        selected = i;
+        document.getElementById('next-btn').disabled = false;
+      };
+    }
+    container.appendChild(btn);
+  });
+
+  const card = document.getElementById('q-card');
+  card.style.animation = 'none'; card.offsetHeight; card.style.animation = 'fadeUp 0.4s ease both';
+}
+
+function nextQuestion() {
+  if (selected === null) return;
+  scores[scoreMap[current][selected]] += 2;
+  const secondary = scoreMap[current][(selected + 2) % 4];
+  scores[secondary] += 1;
+  current++;
+  if (current < questions.length) {
+    renderQuestion();
+  } else {
+    document.getElementById('quiz').style.display = 'none';
+    document.getElementById('drumroll').style.display = 'block';
+    setTimeout(showResult, 2400);
+  }
+}
+
+function showResult() {
+  const winner = Object.entries(scores).sort((a,b) => b[1]-a[1])[0][0];
+  const r = condiments[winner];
+
+  document.getElementById('result-banner').style.background = r.bg;
+  document.getElementById('result-emoji').textContent = r.emoji;
+  document.getElementById('result-name').textContent = r.name;
+  document.getElementById('result-name').style.color = '#fff';
+  document.getElementById('result-urdu').textContent = r.urdu;
+  document.getElementById('result-urdu').style.color = 'rgba(255,255,255,0.75)';
+  document.getElementById('result-desc').textContent = r.desc;
+  document.getElementById('share-text').textContent = r.share;
+
+  const traitsEl = document.getElementById('result-traits');
+  traitsEl.innerHTML = '';
+  r.traits.forEach(t => {
+    const span = document.createElement('span');
+    span.className = 'trait';
+    span.style.color = r.color;
+    span.style.borderColor = r.color;
+    span.style.background = r.color + '15';
+    span.textContent = t;
+    traitsEl.appendChild(span);
+  });
+
+  document.getElementById('drumroll').style.display = 'none';
+  document.getElementById('result').style.display = 'block';
+}
+
+function copyResult() {
+  const text = document.getElementById('share-text').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    document.getElementById('copied-msg').style.display = 'block';
+    setTimeout(() => document.getElementById('copied-msg').style.display = 'none', 3000);
+  });
+}
+
+function retake() {
+  current = 0; selected = null;
+  Object.keys(scores).forEach(k => scores[k] = 0);
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('cover').style.display = 'block';
+}
+</script>
+</body>
+</html>
